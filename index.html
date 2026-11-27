@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>탁상일기</title>
+<meta name="theme-color" content="#E4E7EB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="탁상일기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Nanum+Pen+Script&display=swap">
+<style>
+:root{--desk:#E4E7EB;--paper:#FFFFFF;--ink:#1B1D21;--sub:#555B64;--line:#E1E4E8;--ring:#2A2D33;--pen:#1F3F7A;--sun:#C4302B;--sat:#2456A6;--sel:#EEF2F8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--desk);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font-family:inherit;color:inherit}
+button{cursor:pointer}
+.hand{font-family:'Nanum Pen Script','Noto Sans KR',cursive;color:var(--pen)}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 14px)}
+.view{flex:1;display:flex;flex-direction:column;min-height:0}
+.head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px}
+.head h1{margin:0;font-size:40px;font-weight:700;line-height:1}
+.head .ttl{display:flex;align-items:baseline;gap:6px}
+.yearlink{height:44px;padding:0 6px;border:0;background:none;font-size:15px;color:var(--sub);text-decoration:underline;text-underline-offset:3px;display:flex;align-items:flex-end;padding-bottom:4px}
+.icon{width:44px;height:44px;border:0;border-radius:22px;background:transparent;display:flex;align-items:center;justify-content:center}
+.icon:active{background:#D5DAE0}
+.back{height:44px;padding:0 10px 0 2px;border:0;background:none;display:flex;align-items:center;gap:4px;font-size:17px;font-weight:500}
+.pill{height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;flex:none}
+.pill.line{background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
+.rings{display:flex;justify-content:space-between;padding:0 18px;margin-bottom:-12px;position:relative;z-index:3}
+.rings i{width:9px;height:24px;border:2px solid var(--ring);border-radius:7px;background:var(--desk)}
+.stage{flex:1;display:flex;flex-direction:column;position:relative;perspective:1400px;min-height:0}
+.paper{flex:1;background:var(--paper);border-radius:4px;padding:20px 6px 6px;box-shadow:0 1px 0 #C9CED5,0 10px 24px rgba(27,29,33,.10);display:flex;flex-direction:column;transform-origin:top center;backface-visibility:hidden}
+.paper.ghost{position:absolute;inset:0;z-index:2;pointer-events:none}
+.flip-out{animation:flipOut .38s ease-in forwards}
+.flip-in{animation:flipIn .38s ease-out both}
+@keyframes flipOut{to{transform:rotateX(100deg);opacity:.2}}
+@keyframes flipIn{from{transform:rotateX(100deg);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.flip-out,.flip-in{animation-duration:.01s}}
+.base{height:8px;margin:0 10px;background:var(--ring);border-radius:0 0 4px 4px}
+.dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:12px;font-weight:500;text-align:center;padding-bottom:6px;color:var(--sub)}
+.dow :first-child{color:var(--sun)}.dow :last-child{color:var(--sat)}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cell{position:relative;min-height:64px;border:0;border-top:1px solid var(--line);background:var(--paper);padding:6px 1px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}
+.cell.sel{background:var(--sel)}
+.cell.future{opacity:.38}
+.cell .n{width:24px;height:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex:none}
+.cell.c0 .n{color:var(--sun)}.cell.c6 .n{color:var(--sat)}
+.cell.today .n{background:var(--ink);color:#fff}
+.cell .t{font-size:17px;line-height:.95;text-align:center;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cell .fold{position:absolute;right:0;bottom:0;border-style:solid;border-width:0 0 11px 11px;border-color:transparent transparent var(--pen) transparent}
+.card{background:var(--paper);border-radius:12px;padding:14px 16px}
+.panel{margin-top:14px;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 18px;min-height:72px}
+.panel .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.small{font-size:12px;color:var(--sub)}
+.panel .l{font-size:26px;line-height:1.1}
+.panel .m{font-size:14px;line-height:1.5;color:#3A3F47;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rowlink{margin-top:8px;height:48px;width:100%;padding:0 14px 0 18px;border:0;border-radius:12px;background:var(--paper);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:space-between;text-align:left}
+.daypaper{flex:none;padding:30px 22px 22px;gap:14px}
+.big{display:flex;align-items:flex-end;gap:14px}
+.big b{font-size:96px;font-weight:700;line-height:.9;letter-spacing:-4px}
+.big span{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
+.field{display:flex;flex-direction:column;gap:6px}
+#line{width:100%;height:44px;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:0 2px;font-size:32px;background:transparent}
+#more{width:100%;min-height:176px;border:0;padding:0 2px;resize:none;font-size:26px;line-height:44px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#D5DAE0 43px,#D5DAE0 44px);overflow:hidden}
+#line,#more{font-family:'Nanum Pen Script','Noto Sans KR',cursive;color:var(--pen);outline-offset:4px}
+.sec{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.sec h2{margin:0;padding-left:4px;font-size:12px;font-weight:500;color:var(--sub)}
+.past{display:flex;align-items:baseline;gap:14px}
+.past .y{font-size:13px;font-weight:500;color:var(--sub);flex:none}
+.past .l{font-size:24px;line-height:1.1}
+.sub-h{display:flex;align-items:baseline;gap:8px;padding-right:4px}
+.sub-h h1{margin:0;font-size:22px;font-weight:700}
+.rep{width:100%;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:6px}
+.rep .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rep .w{font-size:26px;line-height:1}
+.strip{display:grid;gap:3px}
+.strip i{height:14px;border-radius:2px;background:var(--line)}
+.strip i.on{background:var(--pen)}
+.lines{display:flex;flex-direction:column;gap:8px;padding:6px 0 2px}
+.lines div{display:flex;align-items:baseline;gap:12px}
+.lines .d{width:44px;flex:none;font-size:13px;color:var(--sub)}
+.lines .l{font-size:22px;line-height:1.1}
+.stack{display:flex;flex-direction:column;gap:14px}
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mo{height:84px;padding:10px 12px;border-radius:4px;background:var(--paper);border:1px solid var(--paper);display:flex;flex-direction:column;justify-content:space-between;text-align:left}
+.mo.now{border:2px solid var(--ink)}
+.mo.empty{background:transparent;border:1px dashed #8B919B}
+.mo .top{display:flex;align-items:baseline;justify-content:space-between}
+.mo .top b{font-size:15px}
+.mo .w{font-size:24px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo.empty .w{color:var(--sub)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.empty-note{font-size:15px;color:var(--sub);line-height:1.6}
+.scroll{overflow-y:auto;flex:1;margin:0 -16px;padding:0 16px 8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="file" accept="application/json,.json" hidden>
+<script>
+(function(){
+'use strict';
+var KEY='taksang.v1';
+var DOW=['일','월','화','수','목','금','토'];
+var db=load();
+var now=new Date();
+var S={view:'month',y:now.getFullYear(),m:now.getMonth(),sel:iso(now),day:null,open:null};
+var app=document.getElementById('app');
+
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries)return d;}catch(e){}return {entries:{}};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('저장하지 못했습니다. 저장 공간을 확인해 주세요.');}}
+function pad(n){return n<10?'0'+n:''+n;}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function key(y,m,d){return y+'-'+pad(m+1)+'-'+pad(d);}
+function parse(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function today(){return iso(new Date());}
+function chev(dir){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';}
+function rings(n){var s='<div class="rings" aria-hidden="true">';for(var i=0;i<n;i++)s+='<i></i>';return s+'</div>';}
+
+/* ---------- 낱말 세기: 글은 기기 밖으로 나가지 않는다 ---------- */
+var STOP={};'오늘 어제 내일 그리고 그래서 하지만 그런데 그러나 너무 정말 진짜 조금 많이 그냥 다시 계속 아주 매우 같이 이제 아직 벌써 있다 없다 했다 한다 하다 됐다 된다 같다 있었다 없었다 있는 없는 하는 어떨까 오랜만에 것이 그것 이것 우리 나는 내가 때문 하루 한참 역시 드디어 결국'.split(' ').forEach(function(w){STOP[w]=1;});
+var TAIL=['으로부터','에서는','에게서','이라고','했는데','했지만','에서','에게','한테','까지','부터','으로','이랑','처럼','보다','하고','이나','라고','했다','했음','하다','하기','해서','했고','하러','한다','은','는','이','가','을','를','에','의','도','로','와','과','만','랑','함'];
+function strip(w){for(var i=0;i<TAIL.length;i++){var t=TAIL[i];if(w.length-t.length>=2&&w.slice(-t.length)===t)return w.slice(0,-t.length);}return w;}
+function raw(text){return (text.match(/[가-힣A-Za-z0-9]+/g)||[]).filter(function(w){return w.length>=2&&!STOP[w];});}
+function index(){
+  var rawSet={},stemFrom={},ks=Object.keys(db.entries);
+  var toks={};
+  ks.forEach(function(k){var e=db.entries[k];var t=raw((e.line||'')+' '+(e.more||''));toks[k]=t;
+    t.forEach(function(w){rawSet[w]=1;var s=strip(w);if(s!==w){(stemFrom[s]=stemFrom[s]||{})[w]=1;}});});
+  function norm(w){var s=strip(w);if(s===w)return w;if(STOP[s])return null;if(rawSet[s]||Object.keys(stemFrom[s]).length>1)return s;return w;}
+  var days={};
+  ks.forEach(function(k){var seen={};toks[k].forEach(function(w){var n=norm(w);if(n&&!seen[n]){seen[n]=1;(days[n]=days[n]||[]).push(k);}});});
+  return days;
+}
+function repeats(prefix,minDays){
+  var days=index(),out=[];
+  Object.keys(days).forEach(function(w){var ds=days[w].filter(function(k){return k.indexOf(prefix)===0;}).sort();if(ds.length>=minDays)out.push({w:w,ds:ds});});
+  out.sort(function(a,b){return b.ds.length-a.ds.length||a.ds[0].localeCompare(b.ds[0]);});
+  return out;
+}
+function dowNote(ds){var c=[0,0,0,0,0,0,0];ds.forEach(function(k){c[parse(k).getDay()]++;});var mx=0,mi=0;c.forEach(function(v,i){if(v>mx){mx=v;mi=i;}});
+  if(ds.length>=3&&mx===ds.length)return ' · '+DOW[mi]+'요일마다';if(mx>=2)return ' · '+DOW[mi]+'요일에 '+mx+'번';return '';}
+
+/* ---------- 화면 ---------- */
+function render(anim){
+  var html=S.view==='day'?vDay():S.view==='threads'?vThreads():S.view==='year'?vYear():vMonth();
+  var old=anim&&app.querySelector('.stage .paper');
+  var ghost=old?old.cloneNode(true):null;
+  app.innerHTML=html;
+  if(ghost){var st=app.querySelector('.stage'),p=st&&st.querySelector('.paper');
+    if(st&&p){ghost.classList.add('ghost');
+      if(anim>0){st.appendChild(ghost);ghost.classList.add('flip-out');ghost.addEventListener('animationend',function(){ghost.remove();});}
+      else{st.insertBefore(ghost,p);ghost.style.zIndex=1;p.style.position='relative';p.style.zIndex=2;p.classList.add('flip-in');p.addEventListener('animationend',function(){ghost.remove();p.classList.remove('flip-in');},{once:true});}
+      setTimeout(function(){if(ghost.parentNode)ghost.remove();},700);}}
+  if(S.view==='day'){var ta=document.getElementById('more');grow(ta);}
+  window.scrollTo(0,0);
+}
+function vMonth(){
+  var y=S.y,m=S.m,first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),td=today();
+  var cells='';for(var i=0;i<first;i++)cells+='<div class="cell" aria-hidden="true"></div>';
+  for(var d=1;d<=n;d++){var k=key(y,m,d),e=db.entries[k],col=(first+d-1)%7,fut=k>td;
+    cells+='<button type="button" class="cell c'+col+(k===td?' today':'')+(k===S.sel?' sel':'')+(fut?' future':'')+'" data-act="pick" data-k="'+k+'"'+(fut?' disabled':'')+' aria-label="'+(m+1)+'월 '+d+'일 '+DOW[col]+'요일'+(e?', '+esc(e.line||'글 있음'):'')+'"><span class="n">'+d+'</span>'+
+      (e?'<span class="t hand">'+esc(e.line||(e.more||'').slice(0,12))+'</span>'+(e.more?'<span class="fold" aria-hidden="true"></span>':''):'')+'</button>';}
+  var tail=(7-(first+n)%7)%7;for(var j=0;j<tail;j++)cells+='<div class="cell" aria-hidden="true"></div>';
+  var sel=S.sel&&S.sel.indexOf(key(y,m,1).slice(0,7))===0?S.sel:null,se=sel&&db.entries[sel],sd=sel&&parse(sel);
+  var panel=sel?'<span class="small">'+(m+1)+'월 '+sd.getDate()+'일 '+DOW[sd.getDay()]+'요일</span>'+(se?(se.line?'<span class="l hand">'+esc(se.line)+'</span>':'')+(se.more?'<span class="m">'+esc(se.more)+'</span>':''):'<span style="font-size:15px;color:var(--sub)">아직 빈 칸입니다</span>'):'<span style="font-size:15px;color:var(--sub)">날짜를 눌러 보세요</span>';
+  var cnt=Object.keys(db.entries).filter(function(k){return k.indexOf(key(y,m,1).slice(0,7))===0;}).length;
+  return '<div class="view"><div class="head"><div class="ttl"><h1>'+(m+1)+'월</h1><button type="button" class="yearlink" data-act="year" aria-label="'+y+'년 한 해 보기">'+y+'</button></div>'+
+    '<div style="display:flex;gap:4px"><button type="button" class="icon" data-act="prev" aria-label="지난달">'+chev(-1)+'</button><button type="button" class="icon" data-act="next" aria-label="다음 달">'+chev(1)+'</button></div></div>'+
+    rings(13)+'<div class="stage"><div class="paper"><div class="dow"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div><div class="grid">'+cells+'</div></div></div><div class="base" aria-hidden="true"></div>'+
+    '<div class="card panel"><div class="txt">'+panel+'</div>'+(sel?'<button type="button" class="pill" data-act="write" data-k="'+sel+'">'+(se?'고치기':'쓰기')+'</button>':'')+'</div>'+
+    '<button type="button" class="rowlink" data-act="threads"><span>모아 보기'+(cnt?' · 이달 '+cnt+'칸':'')+'</span>'+chev(1)+'</button></div>';
+}
+function vDay(){
+  var k=S.day,d=parse(k),e=db.entries[k]||{line:'',more:''};
+  var past='';Object.keys(db.entries).filter(function(x){return x.slice(5)===k.slice(5)&&x<k;}).sort().reverse().forEach(function(x){var pe=db.entries[x];
+    past+='<div class="card past"><span class="y">'+x.slice(0,4)+'</span><span class="l hand">'+esc(pe.line||pe.more)+'</span></div>';});
+  return '<div class="view"><div class="head" style="padding:0 0 12px"><button type="button" class="back" data-act="month">'+chev(-1)+(d.getMonth()+1)+'월</button><button type="button" class="pill" data-act="month">적어 두기</button></div>'+
+    rings(13)+'<div class="paper daypaper"><div class="big"><b>'+d.getDate()+'</b><span><strong style="font-size:20px">'+DOW[d.getDay()]+'요일</strong><span class="small" style="font-size:14px">'+d.getFullYear()+'년 '+(d.getMonth()+1)+'월</span></span></div>'+
+    '<div class="field"><label class="small" for="line">오늘 한 줄 · 달력 칸에 보입니다</label><input id="line" type="text" autocomplete="off" enterkeyhint="next" value="'+esc(e.line||'')+'"></div>'+
+    '<div class="field"><label class="small" for="more">더 쓰고 싶은 날은 이어서</label><textarea id="more" rows="4">'+esc(e.more||'')+'</textarea></div></div><div class="base" aria-hidden="true"></div>'+
+    (past?'<div class="sec"><h2>뒷장 · 지난 '+(d.getMonth()+1)+'월 '+d.getDate()+'일</h2>'+past+'</div>':'')+'</div>';
+}
+function strip30(ds,n,pos){var on={};ds.forEach(function(k){on[pos(k)]=1;});var s='<div class="strip" aria-hidden="true" style="grid-template-columns:repeat('+n+',minmax(0,1fr))">';for(var i=1;i<=n;i++)s+='<i'+(on[i]?' class="on"':'')+'></i>';return s+'</div>';}
+function repRow(r,n,pos,note,label){
+  var open=S.open===r.w,lines='';
+  if(open){lines='<div class="lines">';r.ds.forEach(function(k){var e=db.entries[k];lines+='<div><span class="d">'+label(k)+'</span><span class="l hand">'+esc(e.line||e.more)+'</span></div>';});lines+='</div>';}
+  return '<div><button type="button" class="rep" data-act="open" data-w="'+esc(r.w)+'" aria-expanded="'+open+'"><span class="top"><span class="w hand">'+esc(r.w)+'</span><span class="small" style="font-size:13px">'+note+'</span></span>'+strip30(r.ds,n,pos)+'</button>'+lines+'</div>';
+}
+function vThreads(){
+  var y=S.y,m=S.m,pre=key(y,m,1).slice(0,7),n=new Date(y,m+1,0).getDate();
+  var cnt=Object.keys(db.entries).filter(function(k){return k.indexOf(pre)===0;}).length;
+  var reps=repeats(pre,2).slice(0,8),body;
+  if(reps.length){body='<div class="sec"><h2>되풀이되는 말 · 누르면 그날들의 한 줄이 이어집니다</h2><div class="card stack">'+reps.map(function(r){
+      return repRow(r,n,function(k){return +k.slice(8);},r.ds.length+'번'+dowNote(r.ds),function(k){return (+k.slice(8))+'일';});}).join('')+'</div></div>';}
+  else body='<div class="sec"><div class="card empty-note">'+(cnt<2?'이달에 쓴 칸이 아직 적습니다. 며칠 더 쌓이면 되풀이되는 말이 여기에 모입니다.':'이달에는 두 번 넘게 나온 말이 아직 없습니다.')+'</div></div>';
+  return '<div class="view"><div class="head" style="padding:0"><button type="button" class="back" data-act="month">'+chev(-1)+(m+1)+'월</button><div class="sub-h"><h1>모아 보기</h1><span class="small" style="font-size:13px">'+cnt+'칸에서</span></div></div><div class="scroll">'+body+'</div></div>';
+}
+function vYear(){
+  var y=S.y,ty=new Date().getFullYear(),tm=new Date().getMonth(),total=0,cards='';
+  for(var m=0;m<12;m++){var pre=key(y,m,1).slice(0,7),ks=Object.keys(db.entries).filter(function(k){return k.indexOf(pre)===0;}).sort();total+=ks.length;
+    var top=ks.length?repeats(pre,2)[0]:null,word=ks.length?(top?top.w:(db.entries[ks[0]].line||db.entries[ks[0]].more)):'빈 장';
+    cards+='<button type="button" class="mo'+(ks.length?'':' empty')+(y===ty&&m===tm?' now':'')+'" data-act="gomonth" data-m="'+m+'"><span class="top"><b>'+(m+1)+'월</b><span class="small">'+(ks.length?ks.length+'칸':'')+'</span></span><span class="w hand">'+esc(word)+'</span></button>';}
+  var reps=repeats(y+'-',2).filter(function(r){var ms={};r.ds.forEach(function(k){ms[k.slice(5,7)]=1;});return Object.keys(ms).length>=2;}).slice(0,6);
+  var th=reps.length?'<div class="sec"><h2>한 해를 꿰는 말 · 1월부터 12월</h2><div class="card stack">'+reps.map(function(r){
+      return repRow(r,12,function(k){return +k.slice(5,7);},r.ds.length+'번',function(k){return (+k.slice(5,7))+'.'+(+k.slice(8));});}).join('')+'</div></div>':'';
+  return '<div class="view"><div class="head" style="padding:0 0 8px"><button type="button" class="back" data-act="month">'+chev(-1)+'달력</button>'+
+    '<div style="display:flex;align-items:center;gap:2px"><button type="button" class="icon" data-act="py" aria-label="지난해">'+chev(-1)+'</button><div class="sub-h"><h1>'+y+'</h1><span class="small" style="font-size:13px">'+total+'칸</span></div><button type="button" class="icon" data-act="ny" aria-label="다음 해">'+chev(1)+'</button></div></div>'+
+    '<div class="scroll"><div class="months">'+cards+'</div>'+th+
+    '<div class="sec"><h2>백업 · 일기는 이 기기에만 있습니다</h2><div class="card"><div class="btns"><button type="button" class="pill" data-act="export">백업 파일 받기</button><button type="button" class="pill line" data-act="text">글로 받기</button><button type="button" class="pill line" data-act="import">불러오기</button></div></div></div></div></div>';
+}
+function grow(ta){if(!ta)return;ta.style.height='auto';ta.style.height=Math.max(176,Math.ceil(ta.scrollHeight/44)*44)+'px';}
+
+/* ---------- 동작 ---------- */
+function shift(dir){var d=new Date(S.y,S.m+dir,1);S.y=d.getFullYear();S.m=d.getMonth();var t=today();S.sel=t.indexOf(key(S.y,S.m,1).slice(0,7))===0?t:null;render(dir);}
+function download(name,type,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+app.addEventListener('click',function(ev){
+  var b=ev.target.closest('[data-act]');if(!b)return;var a=b.dataset.act;
+  if(a==='pick'){S.sel=b.dataset.k;render();}
+  else if(a==='write'){S.day=b.dataset.k;S.view='day';render();}
+  else if(a==='month'){S.view='month';S.open=null;render();}
+  else if(a==='threads'){S.view='threads';S.open=null;render();}
+  else if(a==='year'){S.view='year';S.open=null;render();}
+  else if(a==='prev')shift(-1);
+  else if(a==='next')shift(1);
+  else if(a==='py'){S.y--;S.open=null;render();}
+  else if(a==='ny'){S.y++;S.open=null;render();}
+  else if(a==='gomonth'){S.m=+b.dataset.m;S.view='month';S.open=null;var t=today();S.sel=t.indexOf(key(S.y,S.m,1).slice(0,7))===0?t:null;render();}
+  else if(a==='open'){var keep=b.closest('.scroll'),top=keep?keep.scrollTop:0;S.open=S.open===b.dataset.w?null:b.dataset.w;render();var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=top;}
+  else if(a==='export')download('탁상일기-'+today()+'.json','application/json',JSON.stringify({app:'탁상일기',v:1,exported:new Date().toISOString(),entries:db.entries},null,1));
+  else if(a==='text'){var ks=Object.keys(db.entries).sort();download('탁상일기-'+today()+'.txt','text/plain;charset=utf-8',ks.map(function(k){var e=db.entries[k],d=parse(k);return k+' ('+DOW[d.getDay()]+')\n'+(e.line||'')+(e.more?'\n'+e.more:'');}).join('\n\n'));}
+  else if(a==='import')document.getElementById('file').click();
+});
+app.addEventListener('input',function(ev){
+  if(S.view!=='day')return;var id=ev.target.id;if(id!=='line'&&id!=='more')return;
+  var line=document.getElementById('line').value.trim(),more=document.getElementById('more').value.replace(/\s+$/,'');
+  if(line||more)db.entries[S.day]={line:line,more:more};else delete db.entries[S.day];
+  save();if(id==='more')grow(ev.target);
+});
+app.addEventListener('keydown',function(ev){if(ev.target.id==='line'&&ev.key==='Enter'){ev.preventDefault();document.getElementById('more').focus();}});
+document.getElementById('file').addEventListener('change',function(ev){
+  var f=ev.target.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var d=JSON.parse(r.result),inc=d.entries||{},ks=Object.keys(inc).filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)&&inc[k]&&typeof inc[k]==='object';});
+      if(!ks.length){alert('이 파일에는 탁상일기 글이 없습니다.');return;}
+      var clash=ks.filter(function(k){return db.entries[k];}).length;
+      if(!confirm(ks.length+'칸을 불러옵니다.'+(clash?' 이미 쓴 '+clash+'칸은 파일 내용으로 바뀝니다.':'')+' 계속할까요?'))return;
+      ks.forEach(function(k){db.entries[k]={line:String(inc[k].line||''),more:String(inc[k].more||'')};});save();render();
+    }catch(e){alert('파일을 읽지 못했습니다.');}};
+  r.readAsText(f);ev.target.value='';
+});
+var sx=null,sy=null;
+app.addEventListener('touchstart',function(e){if(S.view==='month'&&e.target.closest('.stage')){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}else sx=null;},{passive:true});
+app.addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+  if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5)shift(dy<0?1:-1);},{passive:true});
+
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
+render();
+})();
+</script>
+</body>
+</html>
