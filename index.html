@@ -104,6 +104,7 @@ button{cursor:pointer}
 .stkbtn[aria-pressed=true]{border-color:var(--ink);background:var(--sel)}
 .srow{display:flex;align-items:center;gap:10px}
 .srow .strip{flex:1}
+.sin{width:100%;height:44px;border:1px solid #8B919B;border-radius:8px;padding:0 12px;font-size:16px;background:var(--paper)}
 .scroll{overflow-y:auto;flex:1;margin:0 -16px;padding:0 16px 8px}
 </style>
 </head>
@@ -120,7 +121,7 @@ var now=new Date();
 var S={view:'month',y:now.getFullYear(),m:now.getMonth(),sel:iso(now),day:null,open:null};
 var app=document.getElementById('app');
 
-function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries)return d;}catch(e){}return {entries:{}};}
+function load(){try{var d=JSON.parse(localStorage.getItem(KEY));if(d&&d.entries){d.deleted=d.deleted||{};return d;}}catch(e){}return {entries:{},deleted:{}};}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){alert('저장하지 못했습니다. 저장 공간을 확인해 주세요.');}}
 function pad(n){return n<10?'0'+n:''+n;}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -237,10 +238,57 @@ function vYear(){
   return '<div class="view"><div class="head" style="padding:0 0 8px"><button type="button" class="back" data-act="month">'+chev(-1)+'달력</button>'+
     '<div style="display:flex;align-items:center;gap:2px"><button type="button" class="icon" data-act="py" aria-label="지난해">'+chev(-1)+'</button><div class="sub-h"><h1>'+y+'</h1><span class="small" style="font-size:13px">'+total+'칸</span></div><button type="button" class="icon" data-act="ny" aria-label="다음 해">'+chev(1)+'</button></div></div>'+
     '<div class="scroll"><div class="months">'+cards+'</div>'+th+
-    '<div class="sec"><h2>백업 · 일기는 이 기기에만 있습니다</h2><div class="card"><div class="btns"><button type="button" class="pill" data-act="export">백업 파일 받기</button><button type="button" class="pill line" data-act="text">글로 받기</button><button type="button" class="pill line" data-act="import">불러오기</button></div></div></div></div></div>';
+    '<div class="sec"><h2>백업 · 일기는 이 기기에만 있습니다</h2><div class="card"><div class="btns"><button type="button" class="pill" data-act="export">백업 파일 받기</button><button type="button" class="pill line" data-act="text">글로 받기</button><button type="button" class="pill line" data-act="import">불러오기</button></div></div></div>'+syncSec()+'</div></div>';
 }
-function put(k,line,more,st){if(line||more||st){db.entries[k]={line:line,more:more};if(st)db.entries[k].st=st;}else delete db.entries[k];save();}
+function put(k,line,more,st){var t=Date.now();if(line||more||st){db.entries[k]={line:line,more:more,t:t};if(st)db.entries[k].st=st;delete db.deleted[k];}else if(db.entries[k]){delete db.entries[k];db.deleted[k]=t;}save();later();}
 function grow(ta){if(!ta)return;ta.style.height='auto';ta.style.height=Math.max(176,Math.ceil(ta.scrollHeight/44)*44)+'px';}
+
+/* ---------- 동기화: 켠 기기만, 본인 GitHub 비공개 저장소의 diary.json 하나와 맞춘다 ---------- */
+var CFG='taksang.sync',cfg=null,status='',syncing=false,again=false,timer=null;
+try{cfg=JSON.parse(localStorage.getItem(CFG));}catch(e){}
+function saveCfg(){localStorage.setItem(CFG,JSON.stringify(cfg));}
+function setStatus(t){status=t;var el=document.getElementById('syncst');if(el)el.textContent=t;}
+function later(){if(!cfg)return;clearTimeout(timer);timer=setTimeout(sync,4000);}
+function b64(str){var b=new TextEncoder().encode(str),o='';for(var i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o);}
+function unb64(x){var bin=atob(x.replace(/\s/g,'')),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);}
+function stable(d){var e={},x={};Object.keys(d.entries||{}).sort().forEach(function(k){var v=d.entries[k];e[k]=[v.line||'',v.more||'',v.st||'',v.t||0];});Object.keys(d.deleted||{}).sort().forEach(function(k){x[k]=d.deleted[k];});return JSON.stringify([e,x]);}
+function merge(r){
+  var re=r.entries||{},rd=r.deleted||{},ch=false,ok=/^\d{4}-\d{2}-\d{2}$/;
+  function lt(k){return db.entries[k]?(db.entries[k].t||0):-1;}function ld(k){return db.deleted[k]||-1;}
+  Object.keys(re).forEach(function(k){var v=re[k];if(!ok.test(k)||!v||typeof v!=='object')return;var rt=+v.t||0;
+    if(rt>Math.max(lt(k),ld(k))){db.entries[k]={line:String(v.line||''),more:String(v.more||''),t:rt};if(STK[v.st])db.entries[k].st=v.st;delete db.deleted[k];ch=true;}});
+  Object.keys(rd).forEach(function(k){var rt=+rd[k]||0;if(!ok.test(k))return;if(rt>lt(k)&&rt>ld(k)){delete db.entries[k];db.deleted[k]=rt;ch=true;}});
+  return ch;
+}
+function api(method,body){return fetch('https://api.github.com/repos/'+cfg.repo+'/contents/diary.json',{method:method,cache:'no-store',headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:body?JSON.stringify(body):undefined});}
+function sync(){
+  if(!cfg||!cfg.token)return;if(syncing){again=true;return;}
+  syncing=true;clearTimeout(timer);setStatus('맞추는 중…');
+  (async function(){
+    for(var i=0;i<3;i++){
+      var r=await api('GET'),remote={entries:{},deleted:{}},sha;
+      if(r.status===401)throw '열쇠가 맞지 않거나 기한이 지났습니다.';
+      if(r.ok){var j=await r.json();sha=j.sha;try{remote=JSON.parse(unb64(j.content));}catch(e){throw '저장소의 diary.json을 읽지 못했습니다.';}}
+      else if(r.status!==404)throw '저장소에서 받지 못했습니다 ('+r.status+').';
+      if(merge(remote)){save();if(S.view!=='day')render();}
+      if(stable(db)===stable(remote))return;
+      var body={message:'탁상일기 '+today(),content:b64(JSON.stringify({app:'탁상일기',v:1,entries:db.entries,deleted:db.deleted},null,1))};if(sha)body.sha=sha;
+      var w=await api('PUT',body);if(w.ok)return;
+      if(w.status===404||w.status===403)throw '저장소를 찾지 못했거나 열쇠에 쓰기 권한이 없습니다.';
+      if(w.status!==409&&w.status!==422)throw '저장소에 올리지 못했습니다 ('+w.status+').';
+    }
+    throw '다른 기기와 겹쳤습니다. 잠시 뒤 다시 맞춰 주세요.';
+  })().then(function(){cfg.last=Date.now();saveCfg();var d=new Date();setStatus('맞춤 · '+pad(d.getHours())+':'+pad(d.getMinutes()));},
+    function(e){setStatus(typeof e==='string'?e:'인터넷 연결을 확인해 주세요.');})
+  .then(function(){syncing=false;if(again){again=false;sync();}});
+}
+function syncSec(){
+  if(cfg)return '<div class="sec"><h2>동기화 · 켜짐</h2><div class="card stack"><div><div style="font-size:15px;font-weight:500;overflow-wrap:anywhere">'+esc(cfg.repo)+'</div><div class="small" id="syncst" role="status" style="font-size:13px;margin-top:2px">'+esc(status||(cfg.last?'지난번에 맞춤':'아직 맞추지 않음'))+'</div></div><div class="btns"><button type="button" class="pill" data-act="syncnow">지금 맞추기</button><button type="button" class="pill line" data-act="syncoff">끄기</button></div></div></div>';
+  return '<div class="sec"><h2>동기화 · 꺼짐 (여러 기기에서 쓸 때만)</h2><div class="card stack"><div class="small" style="font-size:13px;line-height:1.6">켜면 일기가 내 GitHub 비공개 저장소에 올라가 다른 기기와 맞춰집니다. 끄면 이 기기에만 남습니다.</div>'+
+    '<div class="field"><label class="small" for="srepo">저장소 (아이디/저장소이름)</label><input class="sin" id="srepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
+    '<div class="field"><label class="small" for="stoken">열쇠 (GitHub 토큰)</label><input class="sin" id="stoken" type="password" autocomplete="off"></div>'+
+    '<div class="btns"><button type="button" class="pill" data-act="syncon">켜기</button></div></div></div>';
+}
 
 /* ---------- 동작 ---------- */
 function shift(dir){var d=new Date(S.y,S.m+dir,1);S.y=d.getFullYear();S.m=d.getMonth();var t=today();S.sel=t.indexOf(key(S.y,S.m,1).slice(0,7))===0?t:null;render(dir);}
@@ -249,7 +297,7 @@ app.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-act]');if(!b)return;var a=b.dataset.act;
   if(a==='pick'){S.sel=b.dataset.k;render();}
   else if(a==='write'){S.day=b.dataset.k;S.view='day';render();}
-  else if(a==='month'){S.view='month';S.open=null;render();}
+  else if(a==='month'){var was=S.view;S.view='month';S.open=null;render();if(was==='day')sync();}
   else if(a==='threads'){S.view='threads';S.open=null;render();}
   else if(a==='year'){S.view='year';S.open=null;render();}
   else if(a==='prev')shift(-1);
@@ -263,6 +311,11 @@ app.addEventListener('click',function(ev){
   else if(a==='stk'){var cur=db.entries[S.day]||{},id=b.dataset.id,nst=cur.st===id?null:id;
     put(S.day,document.getElementById('line').value.trim(),document.getElementById('more').value.replace(/\s+$/,''),nst);
     app.querySelectorAll('.stkbtn').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.id===nst));});}
+  else if(a==='syncon'){var rp=document.getElementById('srepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),tk=document.getElementById('stoken').value.trim();
+    if(!/^[\w.-]+\/[\w.-]+$/.test(rp)){alert('저장소는 아이디/저장소이름 꼴로 적어 주세요.');return;}if(!tk){alert('열쇠를 넣어 주세요.');return;}
+    cfg={repo:rp,token:tk,last:0};saveCfg();status='';render();sync();}
+  else if(a==='syncnow')sync();
+  else if(a==='syncoff'){if(confirm('이 기기에서 동기화를 끕니다. 일기는 이 기기와 저장소에 그대로 남습니다.')){cfg=null;localStorage.removeItem(CFG);status='';render();}}
   else if(a==='import')document.getElementById('file').click();
 });
 app.addEventListener('input',function(ev){
@@ -277,7 +330,7 @@ document.getElementById('file').addEventListener('change',function(ev){
       if(!ks.length){alert('이 파일에는 탁상일기 글이 없습니다.');return;}
       var clash=ks.filter(function(k){return db.entries[k];}).length;
       if(!confirm(ks.length+'칸을 불러옵니다.'+(clash?' 이미 쓴 '+clash+'칸은 파일 내용으로 바뀝니다.':'')+' 계속할까요?'))return;
-      ks.forEach(function(k){db.entries[k]={line:String(inc[k].line||''),more:String(inc[k].more||'')};if(STK[inc[k].st])db.entries[k].st=inc[k].st;});save();render();
+      var t=Date.now();ks.forEach(function(k){db.entries[k]={line:String(inc[k].line||''),more:String(inc[k].more||''),t:t};if(STK[inc[k].st])db.entries[k].st=inc[k].st;delete db.deleted[k];});save();render();sync();
     }catch(e){alert('파일을 읽지 못했습니다.');}};
   r.readAsText(f);ev.target.value='';
 });
@@ -287,8 +340,11 @@ app.addEventListener('touchend',function(e){if(sx===null)return;var dx=e.changed
   if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx)*1.5)shift(dy<0?1:-1);},{passive:true});
 
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync();});
+window.addEventListener('online',sync);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});
 render();
+sync();
 })();
 </script>
 </body>
