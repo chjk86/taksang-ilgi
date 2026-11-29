@@ -97,6 +97,13 @@ button{cursor:pointer}
 .mo.empty .w{color:var(--sub)}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .empty-note{font-size:15px;color:var(--sub);line-height:1.6}
+.stk{display:block;filter:drop-shadow(0 1px 1px rgba(27,29,33,.25))}
+.cell .stk{position:absolute;top:2px;right:0;transform:rotate(-10deg)}
+.stks{display:flex;flex-wrap:wrap;gap:4px}
+.stkbtn{width:44px;height:44px;border:2px solid transparent;border-radius:22px;background:none;display:flex;align-items:center;justify-content:center;padding:0}
+.stkbtn[aria-pressed=true]{border-color:var(--ink);background:var(--sel)}
+.srow{display:flex;align-items:center;gap:10px}
+.srow .strip{flex:1}
 .scroll{overflow-y:auto;flex:1;margin:0 -16px;padding:0 16px 8px}
 </style>
 </head>
@@ -123,6 +130,15 @@ function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&am
 function today(){return iso(new Date());}
 function chev(dir){return '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'"/></svg>';}
 function rings(n){var s='<div class="rings" aria-hidden="true">';for(var i=0;i<n;i++)s+='<i></i>';return s+'</div>';}
+
+/* ---------- 스티커 ---------- */
+var STK={r:['빨간 동그라미','<circle cx="12" cy="12" r="9" fill="#D8483E"/>'],y:['노란 동그라미','<circle cx="12" cy="12" r="9" fill="#F2B63A"/>'],g:['초록 동그라미','<circle cx="12" cy="12" r="9" fill="#3E9B6B"/>'],b:['파란 동그라미','<circle cx="12" cy="12" r="9" fill="#2456A6"/>'],
+  star:['별','<path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z" fill="#F2B63A" stroke="#F2B63A" stroke-width="1.6" stroke-linejoin="round"/>'],
+  heart:['하트','<path d="M12 20.5C5.5 16 3 12.6 3 9.2 3 6.6 5 4.6 7.5 4.6c1.8 0 3.4 1 4.5 2.6 1.1-1.6 2.7-2.6 4.5-2.6C19 4.6 21 6.6 21 9.2c0 3.4-2.5 6.8-9 11.3z" fill="#D8483E"/>'],
+  flower:['꽃','<g fill="#E58FB0"><circle cx="12" cy="6" r="4.2"/><circle cx="17.7" cy="10.1" r="4.2"/><circle cx="15.5" cy="16.9" r="4.2"/><circle cx="8.5" cy="16.9" r="4.2"/><circle cx="6.3" cy="10.1" r="4.2"/></g><circle cx="12" cy="12" r="3.4" fill="#F2B63A"/>'],
+  check:['체크','<circle cx="12" cy="12" r="9.5" fill="#1B1D21"/><path d="M7.5 12.4l3.1 3.1 5.9-6.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>']};
+function stk(id,size,label){if(!STK[id])return '';return '<svg class="stk" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" '+(label?'role="img" aria-label="'+STK[id][0]+' 스티커"':'aria-hidden="true"')+'>'+STK[id][1]+'</svg>';}
+function text(e){return e?(e.line||e.more||''):'';}
 
 /* ---------- 낱말 세기: 글은 기기 밖으로 나가지 않는다 ---------- */
 var STOP={};'오늘 어제 내일 그리고 그래서 하지만 그런데 그러나 너무 정말 진짜 조금 많이 그냥 다시 계속 아주 매우 같이 이제 아직 벌써 있다 없다 했다 한다 하다 됐다 된다 같다 있었다 없었다 있는 없는 하는 어떨까 오랜만에 것이 그것 이것 우리 나는 내가 때문 하루 한참 역시 드디어 결국'.split(' ').forEach(function(w){STOP[w]=1;});
@@ -166,11 +182,11 @@ function vMonth(){
   var y=S.y,m=S.m,first=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),td=today();
   var cells='';for(var i=0;i<first;i++)cells+='<div class="cell" aria-hidden="true"></div>';
   for(var d=1;d<=n;d++){var k=key(y,m,d),e=db.entries[k],col=(first+d-1)%7,fut=k>td;
-    cells+='<button type="button" class="cell c'+col+(k===td?' today':'')+(k===S.sel?' sel':'')+(fut?' future':'')+'" data-act="pick" data-k="'+k+'"'+(fut?' disabled':'')+' aria-label="'+(m+1)+'월 '+d+'일 '+DOW[col]+'요일'+(e?', '+esc(e.line||'글 있음'):'')+'"><span class="n">'+d+'</span>'+
+    cells+='<button type="button" class="cell c'+col+(k===td?' today':'')+(k===S.sel?' sel':'')+(fut?' future':'')+'" data-act="pick" data-k="'+k+'"'+(fut?' disabled':'')+' aria-label="'+(m+1)+'월 '+d+'일 '+DOW[col]+'요일'+(e?', '+esc(e.line||(e.more?'글 있음':'')||'스티커'):'')+'"><span class="n">'+d+'</span>'+(e&&e.st?stk(e.st,15):'')+
       (e?'<span class="t hand">'+esc(e.line||(e.more||'').slice(0,12))+'</span>'+(e.more?'<span class="fold" aria-hidden="true"></span>':''):'')+'</button>';}
   var tail=(7-(first+n)%7)%7;for(var j=0;j<tail;j++)cells+='<div class="cell" aria-hidden="true"></div>';
   var sel=S.sel&&S.sel.indexOf(key(y,m,1).slice(0,7))===0?S.sel:null,se=sel&&db.entries[sel],sd=sel&&parse(sel);
-  var panel=sel?'<span class="small">'+(m+1)+'월 '+sd.getDate()+'일 '+DOW[sd.getDay()]+'요일</span>'+(se?(se.line?'<span class="l hand">'+esc(se.line)+'</span>':'')+(se.more?'<span class="m">'+esc(se.more)+'</span>':''):'<span style="font-size:15px;color:var(--sub)">아직 빈 칸입니다</span>'):'<span style="font-size:15px;color:var(--sub)">날짜를 눌러 보세요</span>';
+  var panel=sel?'<span class="small" style="display:flex;align-items:center;gap:6px">'+(m+1)+'월 '+sd.getDate()+'일 '+DOW[sd.getDay()]+'요일'+(se&&se.st?stk(se.st,16,1):'')+'</span>'+(se?(se.line?'<span class="l hand">'+esc(se.line)+'</span>':'')+(se.more?'<span class="m">'+esc(se.more)+'</span>':''):'<span style="font-size:15px;color:var(--sub)">아직 빈 칸입니다</span>'):'<span style="font-size:15px;color:var(--sub)">날짜를 눌러 보세요</span>';
   var cnt=Object.keys(db.entries).filter(function(k){return k.indexOf(key(y,m,1).slice(0,7))===0;}).length;
   return '<div class="view"><div class="head"><div class="ttl"><h1>'+(m+1)+'월</h1><button type="button" class="yearlink" data-act="year" aria-label="'+y+'년 한 해 보기">'+y+'</button></div>'+
     '<div style="display:flex;gap:4px"><button type="button" class="icon" data-act="prev" aria-label="지난달">'+chev(-1)+'</button><button type="button" class="icon" data-act="next" aria-label="다음 달">'+chev(1)+'</button></div></div>'+
@@ -180,19 +196,26 @@ function vMonth(){
 }
 function vDay(){
   var k=S.day,d=parse(k),e=db.entries[k]||{line:'',more:''};
-  var past='';Object.keys(db.entries).filter(function(x){return x.slice(5)===k.slice(5)&&x<k;}).sort().reverse().forEach(function(x){var pe=db.entries[x];
+  var past='';Object.keys(db.entries).filter(function(x){return x.slice(5)===k.slice(5)&&x<k;}).sort().reverse().forEach(function(x){var pe=db.entries[x];if(!text(pe))return;
     past+='<div class="card past"><span class="y">'+x.slice(0,4)+'</span><span class="l hand">'+esc(pe.line||pe.more)+'</span></div>';});
   return '<div class="view"><div class="head" style="padding:0 0 12px"><button type="button" class="back" data-act="month">'+chev(-1)+(d.getMonth()+1)+'월</button><button type="button" class="pill" data-act="month">적어 두기</button></div>'+
     rings(13)+'<div class="paper daypaper"><div class="big"><b>'+d.getDate()+'</b><span><strong style="font-size:20px">'+DOW[d.getDay()]+'요일</strong><span class="small" style="font-size:14px">'+d.getFullYear()+'년 '+(d.getMonth()+1)+'월</span></span></div>'+
     '<div class="field"><label class="small" for="line">오늘 한 줄 · 달력 칸에 보입니다</label><input id="line" type="text" autocomplete="off" enterkeyhint="next" value="'+esc(e.line||'')+'"></div>'+
-    '<div class="field"><label class="small" for="more">더 쓰고 싶은 날은 이어서</label><textarea id="more" rows="4">'+esc(e.more||'')+'</textarea></div></div><div class="base" aria-hidden="true"></div>'+
+    '<div class="field"><label class="small" for="more">더 쓰고 싶은 날은 이어서</label><textarea id="more" rows="4">'+esc(e.more||'')+'</textarea></div>'+
+    '<div class="field"><span class="small" id="stl">스티커 · 하루에 하나, 다시 누르면 뗍니다</span><div class="stks" role="group" aria-labelledby="stl">'+Object.keys(STK).map(function(id){return '<button type="button" class="stkbtn" data-act="stk" data-id="'+id+'" aria-pressed="'+(e.st===id)+'" aria-label="'+STK[id][0]+' 스티커">'+stk(id,28)+'</button>';}).join('')+'</div></div></div><div class="base" aria-hidden="true"></div>'+
     (past?'<div class="sec"><h2>뒷장 · 지난 '+(d.getMonth()+1)+'월 '+d.getDate()+'일</h2>'+past+'</div>':'')+'</div>';
 }
 function strip30(ds,n,pos){var on={};ds.forEach(function(k){on[pos(k)]=1;});var s='<div class="strip" aria-hidden="true" style="grid-template-columns:repeat('+n+',minmax(0,1fr))">';for(var i=1;i<=n;i++)s+='<i'+(on[i]?' class="on"':'')+'></i>';return s+'</div>';}
 function repRow(r,n,pos,note,label){
   var open=S.open===r.w,lines='';
-  if(open){lines='<div class="lines">';r.ds.forEach(function(k){var e=db.entries[k];lines+='<div><span class="d">'+label(k)+'</span><span class="l hand">'+esc(e.line||e.more)+'</span></div>';});lines+='</div>';}
+  if(open){lines='<div class="lines">';r.ds.forEach(function(k){var e=db.entries[k];lines+='<div><span class="d">'+label(k)+'</span><span class="l hand">'+esc(text(e))+'</span></div>';});lines+='</div>';}
   return '<div><button type="button" class="rep" data-act="open" data-w="'+esc(r.w)+'" aria-expanded="'+open+'"><span class="top"><span class="w hand">'+esc(r.w)+'</span><span class="small" style="font-size:13px">'+note+'</span></span>'+strip30(r.ds,n,pos)+'</button>'+lines+'</div>';
+}
+function stkSec(pre,n){
+  var by={};Object.keys(db.entries).forEach(function(k){var e=db.entries[k];if(k.indexOf(pre)===0&&e.st&&STK[e.st])(by[e.st]=by[e.st]||[]).push(k);});
+  var ids=Object.keys(by).sort(function(a,b){return by[b].length-by[a].length;});if(!ids.length)return '';
+  return '<div class="sec"><h2>붙인 스티커</h2><div class="card stack">'+ids.map(function(id){var ds=by[id].sort();
+    return '<div><div class="srow">'+stk(id,24,1)+strip30(ds,n,function(k){return +k.slice(8);})+'<span class="small" style="font-size:13px;flex:none">'+ds.length+'번'+dowNote(ds)+'</span></div></div>';}).join('')+'</div></div>';
 }
 function vThreads(){
   var y=S.y,m=S.m,pre=key(y,m,1).slice(0,7),n=new Date(y,m+1,0).getDate();
@@ -200,13 +223,13 @@ function vThreads(){
   var reps=repeats(pre,2).slice(0,8),body;
   if(reps.length){body='<div class="sec"><h2>되풀이되는 말 · 누르면 그날들의 한 줄이 이어집니다</h2><div class="card stack">'+reps.map(function(r){
       return repRow(r,n,function(k){return +k.slice(8);},r.ds.length+'번'+dowNote(r.ds),function(k){return (+k.slice(8))+'일';});}).join('')+'</div></div>';}
-  else body='<div class="sec"><div class="card empty-note">'+(cnt<2?'이달에 쓴 칸이 아직 적습니다. 며칠 더 쌓이면 되풀이되는 말이 여기에 모입니다.':'이달에는 두 번 넘게 나온 말이 아직 없습니다.')+'</div></div>';
-  return '<div class="view"><div class="head" style="padding:0"><button type="button" class="back" data-act="month">'+chev(-1)+(m+1)+'월</button><div class="sub-h"><h1>모아 보기</h1><span class="small" style="font-size:13px">'+cnt+'칸에서</span></div></div><div class="scroll">'+body+'</div></div>';
+  else body=cnt&&stkSec(pre,n)?'':'<div class="sec"><div class="card empty-note">'+(cnt<2?'이달에 쓴 칸이 아직 적습니다. 며칠 더 쌓이면 되풀이되는 말이 여기에 모입니다.':'이달에는 두 번 넘게 나온 말이 아직 없습니다.')+'</div></div>';
+  return '<div class="view"><div class="head" style="padding:0"><button type="button" class="back" data-act="month">'+chev(-1)+(m+1)+'월</button><div class="sub-h"><h1>모아 보기</h1><span class="small" style="font-size:13px">'+cnt+'칸에서</span></div></div><div class="scroll">'+body+stkSec(pre,n)+'</div></div>';
 }
 function vYear(){
   var y=S.y,ty=new Date().getFullYear(),tm=new Date().getMonth(),total=0,cards='';
   for(var m=0;m<12;m++){var pre=key(y,m,1).slice(0,7),ks=Object.keys(db.entries).filter(function(k){return k.indexOf(pre)===0;}).sort();total+=ks.length;
-    var top=ks.length?repeats(pre,2)[0]:null,word=ks.length?(top?top.w:(db.entries[ks[0]].line||db.entries[ks[0]].more)):'빈 장';
+    var top=ks.length?repeats(pre,2)[0]:null,first=ks.filter(function(k){return text(db.entries[k]);})[0],word=ks.length?(top?top.w:(first?text(db.entries[first]):'스티커만')):'빈 장';
     cards+='<button type="button" class="mo'+(ks.length?'':' empty')+(y===ty&&m===tm?' now':'')+'" data-act="gomonth" data-m="'+m+'"><span class="top"><b>'+(m+1)+'월</b><span class="small">'+(ks.length?ks.length+'칸':'')+'</span></span><span class="w hand">'+esc(word)+'</span></button>';}
   var reps=repeats(y+'-',2).filter(function(r){var ms={};r.ds.forEach(function(k){ms[k.slice(5,7)]=1;});return Object.keys(ms).length>=2;}).slice(0,6);
   var th=reps.length?'<div class="sec"><h2>한 해를 꿰는 말 · 1월부터 12월</h2><div class="card stack">'+reps.map(function(r){
@@ -216,6 +239,7 @@ function vYear(){
     '<div class="scroll"><div class="months">'+cards+'</div>'+th+
     '<div class="sec"><h2>백업 · 일기는 이 기기에만 있습니다</h2><div class="card"><div class="btns"><button type="button" class="pill" data-act="export">백업 파일 받기</button><button type="button" class="pill line" data-act="text">글로 받기</button><button type="button" class="pill line" data-act="import">불러오기</button></div></div></div></div></div>';
 }
+function put(k,line,more,st){if(line||more||st){db.entries[k]={line:line,more:more};if(st)db.entries[k].st=st;}else delete db.entries[k];save();}
 function grow(ta){if(!ta)return;ta.style.height='auto';ta.style.height=Math.max(176,Math.ceil(ta.scrollHeight/44)*44)+'px';}
 
 /* ---------- 동작 ---------- */
@@ -235,14 +259,16 @@ app.addEventListener('click',function(ev){
   else if(a==='gomonth'){S.m=+b.dataset.m;S.view='month';S.open=null;var t=today();S.sel=t.indexOf(key(S.y,S.m,1).slice(0,7))===0?t:null;render();}
   else if(a==='open'){var keep=b.closest('.scroll'),top=keep?keep.scrollTop:0;S.open=S.open===b.dataset.w?null:b.dataset.w;render();var sc=app.querySelector('.scroll');if(sc)sc.scrollTop=top;}
   else if(a==='export')download('탁상일기-'+today()+'.json','application/json',JSON.stringify({app:'탁상일기',v:1,exported:new Date().toISOString(),entries:db.entries},null,1));
-  else if(a==='text'){var ks=Object.keys(db.entries).sort();download('탁상일기-'+today()+'.txt','text/plain;charset=utf-8',ks.map(function(k){var e=db.entries[k],d=parse(k);return k+' ('+DOW[d.getDay()]+')\n'+(e.line||'')+(e.more?'\n'+e.more:'');}).join('\n\n'));}
+  else if(a==='text'){var ks=Object.keys(db.entries).sort();download('탁상일기-'+today()+'.txt','text/plain;charset=utf-8',ks.map(function(k){var e=db.entries[k],d=parse(k);return k+' ('+DOW[d.getDay()]+')'+(e.st&&STK[e.st]?' ['+STK[e.st][0]+']':'')+'\n'+(e.line||'')+(e.more?'\n'+e.more:'');}).join('\n\n'));}
+  else if(a==='stk'){var cur=db.entries[S.day]||{},id=b.dataset.id,nst=cur.st===id?null:id;
+    put(S.day,document.getElementById('line').value.trim(),document.getElementById('more').value.replace(/\s+$/,''),nst);
+    app.querySelectorAll('.stkbtn').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.id===nst));});}
   else if(a==='import')document.getElementById('file').click();
 });
 app.addEventListener('input',function(ev){
   if(S.view!=='day')return;var id=ev.target.id;if(id!=='line'&&id!=='more')return;
   var line=document.getElementById('line').value.trim(),more=document.getElementById('more').value.replace(/\s+$/,'');
-  if(line||more)db.entries[S.day]={line:line,more:more};else delete db.entries[S.day];
-  save();if(id==='more')grow(ev.target);
+  put(S.day,line,more,(db.entries[S.day]||{}).st);if(id==='more')grow(ev.target);
 });
 app.addEventListener('keydown',function(ev){if(ev.target.id==='line'&&ev.key==='Enter'){ev.preventDefault();document.getElementById('more').focus();}});
 document.getElementById('file').addEventListener('change',function(ev){
@@ -251,7 +277,7 @@ document.getElementById('file').addEventListener('change',function(ev){
       if(!ks.length){alert('이 파일에는 탁상일기 글이 없습니다.');return;}
       var clash=ks.filter(function(k){return db.entries[k];}).length;
       if(!confirm(ks.length+'칸을 불러옵니다.'+(clash?' 이미 쓴 '+clash+'칸은 파일 내용으로 바뀝니다.':'')+' 계속할까요?'))return;
-      ks.forEach(function(k){db.entries[k]={line:String(inc[k].line||''),more:String(inc[k].more||'')};});save();render();
+      ks.forEach(function(k){db.entries[k]={line:String(inc[k].line||''),more:String(inc[k].more||'')};if(STK[inc[k].st])db.entries[k].st=inc[k].st;});save();render();
     }catch(e){alert('파일을 읽지 못했습니다.');}};
   r.readAsText(f);ev.target.value='';
 });
